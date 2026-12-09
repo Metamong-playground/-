@@ -81,7 +81,7 @@ with tab1:
             message = st.text_area(
                 f"{target}에게 하고 픈 말:",
                 height=180,
-                placeholder=f"{target}에게 전하고 싶은 이야기를 적어주세요. 저장하는 순간 비밀 봉인됩니다!"
+                placeholder=f"{target}에게 전하고 싶은 이야기를 적어주세요!"
             )
             
             submitted = st.form_submit_button("타임캡슐에 넣기", use_container_width=True)

@@ -126,3 +126,85 @@ with tab2:
                     names_to_add = [n.strip() for n in new_names_input.split(",") if n.strip()]
                     if not names_to_add:
                         st.warning("추가할 이름을 입력해 주세요.")
+                    else:
+                        added = []
+                        for name in names_to_add:
+                            if name not in current_students:
+                                current_students.append(name)
+                                added.append(name)
+                        if added:
+                            save_students(current_students)
+                            st.success(f"추가 완료: {', '.join(added)}")
+                            st.rerun()
+                        else:
+                            st.warning("이미 모두 명단에 등록된 이름입니다.")
+            
+            # 등록된 명단 확인 및 삭제
+            if current_students:
+                with st.expander(f"현재 등록된 명단 보기 및 개별 삭제 (총 {len(current_students)}명)"):
+                    st.write(", ".join(current_students))
+                    del_name = st.selectbox("삭제할 이름 선택", ["선택하세요"] + current_students)
+                    if st.button("🗑️ 선택한 이름 삭제"):
+                        if del_name != "선택하세요":
+                            current_students.remove(del_name)
+                            save_students(current_students)
+                            st.success(f"'{del_name}' 삭제 완료!")
+                            st.rerun()
+            else:
+                st.info("현재 등록된 명단이 0명입니다. 위 입력칸에서 이름을 추가해 주세요.")
+
+            st.divider()
+
+            # --- 2. 봉인된 편지 열람 및 백업 구역 ---
+            st.markdown("### 📬 2. 타임캡슐 편지 열람 및 백업")
+            df = load_messages()
+            
+            if df.empty:
+                st.info("아직 작성된 편지가 없습니다.")
+            else:
+                st.markdown("**📊 대상별 받은 편지 현황**")
+                counts = df["받는사람"].value_counts().reset_index()
+                counts.columns = ["받는 사람", "받은 편지 수"]
+                st.dataframe(counts, use_container_width=True, hide_index=True)
+                
+                csv_data = df.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    label="📥 전체 편지 엑셀(CSV) 파일로 백업하기",
+                    data=csv_data,
+                    file_name=f"우리반_타임캡슐_{date.today()}.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+                
+                st.markdown("---")
+                
+                filter_target = st.selectbox("누구에게 온 편지를 볼까요?", ["전체 보기"] + current_students)
+                view_df = df if filter_target == "전체 보기" else df[df["받는사람"] == filter_target]
+                
+                st.write(f"총 **{len(view_df)}통**의 편지가 있습니다.")
+                for _, row in view_df.iterrows():
+                    with st.container(border=True):
+                        st.markdown(f"#### 💌 {row['받는사람']}에게 하고 픈 말")
+                        st.write(row['메시지'])
+                        st.caption(f"From. {row['보내는사람']} | 작성시간: {row['작성일시']}")
+
+            st.divider()
+
+            # --- 3. 새 판 깔기 (2단계 안전 확인 초기화 구역) ---
+            with st.expander("⚠️ 위험 구역: 타임캡슐 전체 초기화 (새 판 깔기)"):
+                st.warning("주의! 초기화를 실행하면 지금까지 모인 **모든 편지 데이터가 영구 삭제**되며 복구할 수 없습니다. 반드시 위에서 엑셀 백업을 먼저 진행해 주세요.")
+                
+                reset_mode = st.radio(
+                    "초기화 범위 선택",
+                    ["편지만 모두 지우고, 학생 명단은 유지하기", "편지와 학생 명단 모두 지우고 완전히 백지로 시작하기"]
+                )
+                
+                confirm_check = st.checkbox("위 내용을 확인했으며, 데이터를 영구 삭제하는 것에 동의합니다.")
+                
+                if st.button("🚨 확인: 전체 삭제하고 새 판 깔기", type="primary", disabled=not confirm_check, use_container_width=True):
+                    keep_list = (reset_mode == "편지만 모두 지우고, 학생 명단은 유지하기")
+                    reset_all_data(keep_students=keep_list)
+                    st.success("🧹 초기화가 완료되었습니다! 새로운 타임캡슐이 시작됩니다.")
+                    st.rerun()
+        else:
+            st.error("❌ 비밀번호가 일치하지 않습니다. 관리자만 열람할 수 있습니다.")

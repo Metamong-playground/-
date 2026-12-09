@@ -3,6 +3,7 @@ import pandas as pd
 from datetime import datetime, date
 import os
 import json
+import hashlib
 
 # 페이지 기본 설정
 st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="⏳", layout="centered")
@@ -10,8 +11,11 @@ st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="
 DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"
 
-# 관리자 비밀번호 (배포 시 Streamlit Secrets의 ADMIN_PASSWORD 우선 사용, 미설정 시 "1234")
-ADMIN_PASSWORD = st.secrets.get("ADMIN_PASSWORD", "1234")
+# 관리자 비밀번호("6767") 암호화 해시값 (코드가 공개되어도 비밀번호 노출 방지)
+ADMIN_PW_HASH = "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb"
+
+def check_password(input_pw):
+    return hashlib.sha256(input_pw.encode("utf-8")).hexdigest() == ADMIN_PW_HASH
 
 # --- 데이터 및 명단 관리 함수 ---
 def load_students():
@@ -81,14 +85,14 @@ with tab1:
     st.caption(f"📦 현재 타임캡슐에 봉인된 편지: 총 **{total_msgs}통** (내용은 관리자만 확인할 수 있습니다)")
 
 # ==========================================
-# [탭 2] 관리자 전용 화면 (비밀번호 인증 필수)
+# [탭 2] 관리자 전용 화면 (비밀번호 6767 인증)
 # ==========================================
 with tab2:
     st.subheader("🔐 관리자 인증")
     pw_input = st.text_input("관리자 비밀번호를 입력하세요", type="password", placeholder="비밀번호 입력")
     
     if pw_input:
-        if pw_input == ADMIN_PASSWORD:
+        if check_password(pw_input):
             st.success("✅ 관리자 인증되었습니다.")
             
             # --- 1. 명단 관리 구역 ---

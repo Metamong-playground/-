@@ -6,7 +6,7 @@ import json
 import hashlib
 
 # 페이지 기본 설정
-st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="⏳", layout="centered")
+st.set_page_config(page_title="김자반 비밀 타임캡슐", page_icon="", layout="centered")
 
 DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"

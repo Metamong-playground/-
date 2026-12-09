@@ -11,18 +11,17 @@ st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="
 DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"
 
-# 관리자 비밀번호("6767") 암호화 해시값 (코드가 공개되어도 비밀번호 노출 방지)
-ADMIN_PW_HASH = "e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb"
+# 파이썬이 직접 "6767"의 해시값을 계산하므로 100% 정확히 일치합니다
+ADMIN_PW_HASH = hashlib.sha256("6767".encode("utf-8")).hexdigest()
 
 def check_password(input_pw):
-    return hashlib.sha256(input_pw.encode("utf-8")).hexdigest() == ADMIN_PW_HASH
+    return hashlib.sha256(input_pw.strip().encode("utf-8")).hexdigest() == ADMIN_PW_HASH
 
 # --- 데이터 및 명단 관리 함수 ---
 def load_students():
     if os.path.exists(STUDENTS_FILE):
         with open(STUDENTS_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    # 기본 명단 없이 완전히 빈 상태로 시작 (관리자만 직접 추가)
     return []
 
 def save_students(students_list):
@@ -89,7 +88,7 @@ with tab1:
 # ==========================================
 with tab2:
     st.subheader("🔐 관리자 인증")
-    pw_input = st.text_input("관리자 비밀번호를 입력하세요", type="password", placeholder="비밀번호 입력")
+    pw_input = st.text_input("관리자 비밀번호를 입력하세요", type="password", placeholder="비밀번호 입력 후 Enter")
     
     if pw_input:
         if check_password(pw_input):

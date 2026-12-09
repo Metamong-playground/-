@@ -91,7 +91,7 @@ with tab1:
                     st.warning("하고 픈 말을 먼저 적어주세요!")
                 else:
                     save_message(sender, target, message.strip())
-                    st.toast("ㅤ")
+                    st.balloons
                     st.success(f"**{target}**에게 보낼 메시지가 저장되었습니다!")
 
     total_msgs = len(load_messages())

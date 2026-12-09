@@ -11,7 +11,7 @@ st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="
 DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"
 
-# 파이썬이 직접 "6767"의 해시값을 계산하므로 100% 정확히 일치합니다
+# 관리자 비밀번호("6767") 해시
 ADMIN_PW_HASH = hashlib.sha256("6767".encode("utf-8")).hexdigest()
 
 def check_password(input_pw):
@@ -44,8 +44,21 @@ def save_message(sender, receiver, message):
     df = pd.concat([df, new_row], ignore_index=True)
     df.to_csv(DATA_FILE, index=False, encoding="utf-8-sig")
 
-# --- UI 구성 ---
-st.title("⏳ 우리 반 비밀 타임캡슐")
+def reset_all_data(keep_students=False):
+    if os.path.exists(DATA_FILE):
+        os.remove(DATA_FILE)
+    if not keep_students and os.path.exists(STUDENTS_FILE):
+        os.remove(STUDENTS_FILE)
+
+# --- 상단 타이틀 및 단순 화면 갱신 버튼 ---
+title_col, refresh_col = st.columns([4, 1])
+with title_col:
+    st.title("⏳ 우리 반 비밀 타임캡슐")
+with refresh_col:
+    st.write("")
+    if st.button("🔄 새로고침", help="최신 명단과 편지 개수를 불러옵니다", use_container_width=True):
+        st.rerun()
+
 st.info("💡 한 번 타임캡슐에 넣은 글은 **봉인 처리되어 친구들도, 작성자도 다시 볼 수 없습니다.** 솔직하고 따뜻한 마음을 남겨주세요!")
 
 tab1, tab2 = st.tabs(["✍️ 편지 쓰기", "🔑 관리자 전용 (명단 관리 및 열람)"])
@@ -92,7 +105,12 @@ with tab2:
     
     if pw_input:
         if check_password(pw_input):
-            st.success("✅ 관리자 인증되었습니다.")
+            auth_col1, auth_col2 = st.columns([4, 1])
+            with auth_col1:
+                st.success("✅ 관리자 인증되었습니다.")
+            with auth_col2:
+                if st.button("🔄 최신화", key="admin_refresh", use_container_width=True):
+                    st.rerun()
             
             # --- 1. 명단 관리 구역 ---
             st.markdown("### 👥 1. 대상 명단 직접 추가하기")
@@ -122,7 +140,7 @@ with tab2:
             
             # 등록된 명단 확인 및 삭제
             if current_students:
-                with st.expander(f"현재 등록된 명단 보기 및 삭제 (총 {len(current_students)}명)"):
+                with st.expander(f"현재 등록된 명단 보기 및 개별 삭제 (총 {len(current_students)}명)"):
                     st.write(", ".join(current_students))
                     del_name = st.selectbox("삭제할 이름 선택", ["선택하세요"] + current_students)
                     if st.button("🗑️ 선택한 이름 삭제"):
@@ -168,5 +186,25 @@ with tab2:
                         st.markdown(f"#### 💌 {row['받는사람']}에게 하고 픈 말")
                         st.write(row['메시지'])
                         st.caption(f"From. {row['보내는사람']} | 작성시간: {row['작성일시']}")
+
+            st.divider()
+
+            # --- 3. 새 판 깔기 (2단계 안전 확인 초기화 구역) ---
+            with st.expander("⚠️ 위험 구역: 타임캡슐 전체 초기화 (새 판 깔기)"):
+                st.warning("주의! 초기화를 실행하면 지금까지 모인 **모든 편지 데이터가 영구 삭제**되며 복구할 수 없습니다. 반드시 위에서 엑셀 백업을 먼저 진행해 주세요.")
+                
+                reset_mode = st.radio(
+                    "초기화 범위 선택",
+                    ["편지만 모두 지우고, 학생 명단은 유지하기", "편지와 학생 명단 모두 지우고 완전히 백지로 시작하기"]
+                )
+                
+                confirm_check = st.checkbox("위 내용을 확인했으며, 데이터를 영구 삭제하는 것에 동의합니다.")
+                
+                # 체크박스에 동의해야만 최종 확인 버튼이 활성화됨
+                if st.button("🚨 확인: 전체 삭제하고 새 판 깔기", type="primary", disabled=not confirm_check, use_container_width=True):
+                    keep_list = (reset_mode == "편지만 모두 지우고, 학생 명단은 유지하기")
+                    reset_all_data(keep_students=keep_list)
+                    st.success("🧹 초기화가 완료되었습니다! 새로운 타임캡슐이 시작됩니다.")
+                    st.rerun()
         else:
             st.error("❌ 비밀번호가 일치하지 않습니다. 관리자만 열람할 수 있습니다.")

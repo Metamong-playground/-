@@ -18,7 +18,6 @@ def load_students():
     if os.path.exists(STUDENTS_FILE):
         with open(STUDENTS_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    # 최초 실행 시 기본 명단
     default_students = ["우리 반 모두", "선생님"]
     save_students(default_students)
     return default_students
@@ -60,11 +59,9 @@ with tab1:
     else:
         target = st.selectbox("누구에게 하고 픈 말을 남길까요?", students)
         
-        # 제출 즉시 입력창 초기화(clear_on_submit=True)로 타인 열람 원천 차단
         with st.form("secret_capsule_form", clear_on_submit=True):
             sender = st.text_input("내 이름 (비워두면 '익명의 친구'로 저장됩니다)", placeholder="예: 홍길동")
             
-            # 요청하신 핵심 문구: "땡땡땡에게 하고 픈 말"
             message = st.text_area(
                 f"💌 {target}에게 하고 픈 말:",
                 height=180,
@@ -123,4 +120,42 @@ with tab2:
                     if del_name != "선택하세요":
                         current_students.remove(del_name)
                         save_students(current_students)
-                        st.success(f"'{del
+                        st.success(f"'{del_name}' 삭제 완료!")
+                        st.rerun()
+
+            st.divider()
+
+            # --- 2. 봉인된 편지 열람 및 백업 구역 ---
+            st.markdown("### 📬 2. 타임캡슐 편지 열람 및 백업")
+            df = load_messages()
+            
+            if df.empty:
+                st.info("아직 작성된 편지가 없습니다.")
+            else:
+                st.markdown("**📊 학생별 받은 편지 현황**")
+                counts = df["받는사람"].value_counts().reset_index()
+                counts.columns = ["받는 사람", "받은 편지 수"]
+                st.dataframe(counts, use_container_width=True, hide_index=True)
+                
+                csv_data = df.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    label="📥 전체 편지 엑셀(CSV) 파일로 백업하기",
+                    data=csv_data,
+                    file_name=f"우리반_타임캡슐_{date.today()}.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+                
+                st.markdown("---")
+                
+                filter_target = st.selectbox("누구에게 온 편지를 볼까요?", ["전체 보기"] + current_students)
+                view_df = df if filter_target == "전체 보기" else df[df["받는사람"] == filter_target]
+                
+                st.write(f"총 **{len(view_df)}통**의 편지가 있습니다.")
+                for _, row in view_df.iterrows():
+                    with st.container(border=True):
+                        st.markdown(f"#### 💌 {row['받는사람']}에게 하고 픈 말")
+                        st.write(row['메시지'])
+                        st.caption(f"From. {row['보내는사람']} | 작성시간: {row['작성일시']}")
+        else:
+            st.error("❌ 비밀번호가 일치하지 않습니다. 관리자만 열람할 수 있습니다.")

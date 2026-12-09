@@ -10,7 +10,7 @@ st.set_page_config(page_title="우리 반 비밀 타임캡슐 🔒", page_icon="
 DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"
 
-# 관리자 비밀번호 (배포 시 Streamlit Secrets에 ADMIN_PASSWORD 설정 권장, 미설정 시 기본값 "1234")
+# 관리자 비밀번호 (배포 시 Streamlit Secrets의 ADMIN_PASSWORD 우선 사용, 미설정 시 "1234")
 ADMIN_PASSWORD = st.secrets.get("ADMIN_PASSWORD", "1234")
 
 # --- 데이터 및 명단 관리 함수 ---
@@ -18,9 +18,8 @@ def load_students():
     if os.path.exists(STUDENTS_FILE):
         with open(STUDENTS_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    default_students = ["우리 반 모두", "선생님"]
-    save_students(default_students)
-    return default_students
+    # 기본 명단 없이 완전히 빈 상태로 시작 (관리자만 직접 추가)
+    return []
 
 def save_students(students_list):
     with open(STUDENTS_FILE, "w", encoding="utf-8") as f:
@@ -55,7 +54,7 @@ with tab1:
     students = load_students()
     
     if not students:
-        st.warning("아직 등록된 명단이 없습니다. 관리자 탭에서 학생 명단을 먼저 추가해 주세요!")
+        st.warning("📋 아직 등록된 대상이 없습니다. 관리자(선생님)가 명단을 추가하면 편지를 쓸 수 있어요!")
     else:
         target = st.selectbox("누구에게 하고 픈 말을 남길까요?", students)
         
@@ -93,35 +92,44 @@ with tab2:
             st.success("✅ 관리자 인증되었습니다.")
             
             # --- 1. 명단 관리 구역 ---
-            st.markdown("### 👥 1. 우리 반 명단 관리")
+            st.markdown("### 👥 1. 대상 명단 직접 추가하기")
+            st.caption("여기에 추가한 이름만 '누구에게 하고 픈 말을 남길까요?' 목록에 나타납니다. 쉼표(,)로 여러 명을 한 번에 넣을 수도 있습니다.")
             current_students = load_students()
             
             col1, col2 = st.columns([3, 1])
             with col1:
-                new_name = st.text_input("추가할 이름 입력", placeholder="예: 김민수", label_visibility="collapsed")
+                new_names_input = st.text_input("추가할 이름 입력", placeholder="예: 김민수, 이서연, 박도윤", label_visibility="collapsed")
             with col2:
                 if st.button("➕ 명단 추가", use_container_width=True):
-                    clean_name = new_name.strip()
-                    if not clean_name:
-                        st.warning("이름을 입력해 주세요.")
-                    elif clean_name in current_students:
-                        st.warning("이미 명단에 있는 이름입니다.")
+                    names_to_add = [n.strip() for n in new_names_input.split(",") if n.strip()]
+                    if not names_to_add:
+                        st.warning("추가할 이름을 입력해 주세요.")
                     else:
-                        current_students.append(clean_name)
-                        save_students(current_students)
-                        st.success(f"'{clean_name}' 추가 완료!")
-                        st.rerun()
+                        added = []
+                        for name in names_to_add:
+                            if name not in current_students:
+                                current_students.append(name)
+                                added.append(name)
+                        if added:
+                            save_students(current_students)
+                            st.success(f"추가 완료: {', '.join(added)}")
+                            st.rerun()
+                        else:
+                            st.warning("이미 모두 명단에 등록된 이름입니다.")
             
-            # 명단 삭제 기능
-            with st.expander("현재 등록된 명단 보기 및 삭제"):
-                st.write(", ".join(current_students))
-                del_name = st.selectbox("삭제할 이름 선택", ["선택하세요"] + current_students)
-                if st.button("🗑️ 선택한 이름 삭제"):
-                    if del_name != "선택하세요":
-                        current_students.remove(del_name)
-                        save_students(current_students)
-                        st.success(f"'{del_name}' 삭제 완료!")
-                        st.rerun()
+            # 등록된 명단 확인 및 삭제
+            if current_students:
+                with st.expander(f"현재 등록된 명단 보기 및 삭제 (총 {len(current_students)}명)"):
+                    st.write(", ".join(current_students))
+                    del_name = st.selectbox("삭제할 이름 선택", ["선택하세요"] + current_students)
+                    if st.button("🗑️ 선택한 이름 삭제"):
+                        if del_name != "선택하세요":
+                            current_students.remove(del_name)
+                            save_students(current_students)
+                            st.success(f"'{del_name}' 삭제 완료!")
+                            st.rerun()
+            else:
+                st.info("현재 등록된 명단이 0명입니다. 위 입력칸에서 이름을 추가해 주세요.")
 
             st.divider()
 
@@ -132,7 +140,7 @@ with tab2:
             if df.empty:
                 st.info("아직 작성된 편지가 없습니다.")
             else:
-                st.markdown("**📊 학생별 받은 편지 현황**")
+                st.markdown("**📊 대상별 받은 편지 현황**")
                 counts = df["받는사람"].value_counts().reset_index()
                 counts.columns = ["받는 사람", "받은 편지 수"]
                 st.dataframe(counts, use_container_width=True, hide_index=True)

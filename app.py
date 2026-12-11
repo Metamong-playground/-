@@ -12,7 +12,7 @@ DATA_FILE = "secret_timecapsule.csv"
 STUDENTS_FILE = "students_list.json"
 
 # Streamlit Secrets에 설정된 비밀번호를 우선 사용하고, 없으면 기본값 "0414" 사용
-CURRENT_ADMIN_PW = str(st.secrets.get("ADMIN_PASSWORD", "0414"))
+CURRENT_ADMIN_PW = str(st.secrets.get("ADMIN_PASSWORD", "6767"))
 ADMIN_PW_HASH = hashlib.sha256(CURRENT_ADMIN_PW.encode("utf-8")).hexdigest()
 
 def check_password(input_pw):

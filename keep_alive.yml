@@ -3,7 +3,7 @@ name: Keep Streamlit App Alive
 on:
   schedule:
     # 매일 한국 시간 오전 9시(UTC 00:00)에 실행
-    - cron: '0 0 * * *'
+    - cron: '0 */12 * * *'
   workflow_dispatch: # GitHub 웹에서 수동 실행 테스트 가능
 
 permissions:
